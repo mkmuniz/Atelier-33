@@ -34,6 +34,8 @@ public:
     [[nodiscard]] double elapsed_seconds() const;
 
     // Resultado pronto, se houver. Só devolve depois que a thread terminou.
+    // Os ponteiros dentro dele valem até o próximo start() ou a destruição do
+    // Job.
     [[nodiscard]] std::optional<Result> take_result();
     [[nodiscard]] bool has_result() const;
 
@@ -45,6 +47,11 @@ private:
     std::atomic<bool> m_cancel{false};
     std::atomic<double> m_progress{0.0};
     std::atomic<double> m_elapsed{0.0};
+
+    // O resultado aponta para os pictos e luminas DESTE pedido. Ele vive aqui,
+    // e não na thread, para os ponteiros valerem enquanto o resultado estiver
+    // em uso — isto é, até o próximo start().
+    Request m_request{};
 
     mutable std::mutex m_result_mutex{};
     std::optional<Result> m_result{};

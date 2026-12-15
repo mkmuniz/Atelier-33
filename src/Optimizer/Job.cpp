@@ -27,10 +27,11 @@ void Job::start(Request request, Options options)
     m_elapsed.store(0.0, std::memory_order_relaxed);
     m_running.store(true, std::memory_order_release);
 
-    m_thread = std::thread{[this, request = std::move(request), options]() mutable {
+    m_request = std::move(request);
+    m_thread = std::thread{[this, options]() {
         const auto started = std::chrono::steady_clock::now();
 
-        auto result = search(request, options, [this, started](double fraction) {
+        auto result = search(m_request, options, [this, started](double fraction) {
             m_progress.store(fraction, std::memory_order_relaxed);
             const std::chrono::duration<double> elapsed =
                 std::chrono::steady_clock::now() - started;

@@ -1,6 +1,8 @@
 #include <doctest/doctest.h>
 
 #include <chrono>
+#include <string>
+#include <vector>
 #include <thread>
 
 #include "Optimizer/Job.hpp"
@@ -116,4 +118,40 @@ TEST_CASE("elapsed é medido e nao regride")
     static_cast<void>(job.take_result());
 
     CHECK(job.elapsed_seconds() >= 0.0);
+}
+
+TEST_CASE("resultado continua valido depois que a thread da busca termina")
+{
+    // O resultado guarda ponteiros para os pictos do pedido. O pedido vivia na
+    // thread, e morria com ela: a UI lia nomes de memória já liberada.
+    // Nomes longos (fora do buffer interno da string) para o conteúdo morar no
+    // heap, que é o que a memória reaproveitada abaixo sobrescreve.
+    const std::string prefix(48, 'p');
+    auto request = big_request(12);
+    for (auto& picto : request.pictos)
+    {
+        picto.name = prefix + picto.id;
+    }
+
+    Job job;
+    job.start(std::move(request));
+    wait_until_done(job);
+    const auto result = job.take_result();
+    REQUIRE(result);
+    REQUIRE_FALSE(result->top.empty());
+
+    std::vector<std::string> churn;
+    for (int i = 0; i < 4000; ++i)
+    {
+        churn.emplace_back(prefix.size() + 3, 'x');
+    }
+
+    for (const auto& candidate : result->top)
+    {
+        for (const auto* picto : candidate.pictos)
+        {
+            REQUIRE(picto != nullptr);
+            CHECK(picto->name.starts_with(prefix));
+        }
+    }
 }

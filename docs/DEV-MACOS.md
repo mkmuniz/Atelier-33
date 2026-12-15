@@ -1,6 +1,6 @@
 # Onde cada parte do trabalho roda
 
-O jogo e o UE4SS só existem no PC Windows. O MacBook não tem o jogo. Isso divide
+O jogo só existe no PC Windows. O MacBook não tem o jogo. Isso divide
 o trabalho em duas metades bem definidas — e a maior parte do código pode nascer
 no Mac.
 
@@ -8,19 +8,20 @@ no Mac.
 
 | Tarefa | Observação |
 |---|---|
-| Escrever C++, headers, arquitetura | Sem compilar |
+| Escrever C++, headers, arquitetura | `Calc/`, `Optimizer/`, `Data/`, `Core/` e `UI/` compilam nativo |
 | `docs/`, README, plano, roadmap | — |
 | `tools/extract.ts` (Node) | Precisa da pasta de exports do FModel copiada do PC |
 | Fixtures de dano (JSON) | Os números vêm do PC; o formato e os testes não |
-| Target `calc_tests` do xmake | `Calc/` não toca Unreal nem ImGui, compila nativo |
+| `xmake run tests`, `bench`, `harness` | A suíte de lógica e o overlay numa janela nativa |
+| Checar a sintaxe do código Windows | `./tools/check-windows.sh` (mingw-w64) |
 | CI (GitHub Actions) | O runner `windows-latest` compila o que o Mac não compila |
 
 ## Só roda no PC Windows
 
 | Tarefa | Por quê |
 |---|---|
-| Compilar a DLL do mod | MSVC + headers/libs do UE4SS, target Windows x64 |
-| Protótipo Lua do M0 | Precisa do jogo rodando |
+| Compilar a DLL do mod | MSVC + CMake, target Windows x64 (o CI também faz) |
+| SDK do Dumper-7 e o M0 | Precisa do jogo rodando |
 | Qualquer hook, leitura de memória, ImGui | Precisa do processo do jogo |
 | FModel (dump dos dados) | App .NET/WPF, Windows-only |
 | Toda validação e medição de dano | Precisa jogar |
@@ -29,8 +30,8 @@ no Mac.
 ## Fluxo prático
 
 1. Escreva no Mac, commite, `git push`.
-2. No PC: `git pull`, `xmake f --ue4ss=...`, `xmake`, copiar a DLL para
-   `ue4ss\Mods\<Mod>\dlls\main.dll`, testar.
+2. No PC: `git pull`, `cmake -B build -G Ninja && cmake --build build --target package`,
+   extrair o zip em `Sandfall\Binaries\Win64\` (ou baixar o artefato do CI), testar.
 3. Achados do jogo (ids de encontro, nomes de classe, offsets) voltam como
    commit de `data/*.json` ou de comentário no código.
 4. O CI em `windows-latest` pega erro de compilação sem você ir ao PC.

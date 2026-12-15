@@ -42,7 +42,8 @@ bruta`. Ele já pegou três bugs que devolviam silenciosamente a build errada �
 5. Aba **Otimizar** → **Otimizar**. Veja progresso e o rótulo do resultado:
    "Otimo provado" ou "Parou no teto de busca".
 6. Aba **Comparar**: a lista exata de o que equipar e o que remover.
-7. Ajustes → **Modo compacto**: o overlay vira só o número.
+7. Clique direito na janela (ou Ajustes → **Tamanho do overlay**): alterna
+   entre Completo, Resumo e Mini, que é só o número.
 
 ## No PC com o jogo (o que falta)
 
@@ -51,9 +52,9 @@ Nesta ordem:
 1. **M0** — achar os pictos equipados na memória (`src/Game/ReadParty.cpp`).
    Protótipo em Lua primeiro. **Este milestone decide a viabilidade**: se não
    der, o plano B documentado é voltar ao parsing de save.
-2. **Pré-requisito do overlay** — confirmar como a versão de UE4SS usada registra
-   uma janela ImGui própria sobre o jogo. Hoje o mod registra uma aba
-   (`register_tab`), que sempre funciona mas exige a janela do UE4SS aberta.
+2. **Pré-requisito do overlay** — confirmar que o hook do `Present`
+   (`src/Platform/Overlay.cpp`) desenha o ImGui sobre o jogo e que o input não
+   vaza para a câmera com o overlay aberto. Nunca foi testado no jogo.
 3. **M2 de dados** — rodar o FModel, copiar os exports e
    `pnpm extract --dump <exports> --version <versao>`. Ajustar
    `tools/tables.json` até o extrator parar de reclamar de coluna ausente: as
@@ -65,4 +66,4 @@ Nesta ordem:
    vale para o usuário é o da máquina dele, em release.
 
 Ambiente que economiza horas: save com todos os bosses liberados, save editor
-para montar builds rápido, modo janela sem borda e o console do UE4SS aberto.
+para montar builds rápido, modo janela sem borda e o `Atelier33\PictoOptimizer.log` aberto num editor.

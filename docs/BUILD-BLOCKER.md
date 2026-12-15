@@ -29,9 +29,10 @@ Stack pública inteira, sem nenhuma dependência privada:
 | Interface | [Dear ImGui](https://github.com/ocornut/imgui) | MIT | desenha o overlay |
 | JSON | [nlohmann/json](https://github.com/nlohmann/json) | MIT | config e dados |
 
-A DLL entra no processo por proxy (`dinput8.dll` ao lado do executável — o
-UE4SS usa `dwmapi.dll`, então os dois convivem) ou por injetor, engancha o
-`Present` da swapchain e desenha no quadro do jogo.
+A DLL entra no processo por proxy (`version.dll` ao lado do executável — o
+Repertoire 33 usa `dinput8.dll` e o UE4SS usa `dwmapi.dll`, então os três
+convivem) ou por injetor, engancha o `Present` da swapchain e desenha no
+quadro do jogo.
 
 **O que se perde:** a API de reflexão do UE4SS, que resolvia sozinha achar
 classes e propriedades do Unreal. No lugar dela vem o SDK do Dumper-7, gerado

@@ -76,7 +76,7 @@ target_link_libraries(${TARGET} PRIVATE
     imgui_backend
     minhook
     nlohmann_json::nlohmann_json
-    d3d11 d3d12 dxgi dxguid)
+    d3d11 d3d12 dxgi dxguid winhttp)
 
 if(MSVC)
     target_compile_options(${TARGET} PRIVATE /utf-8 /EHsc /W4)

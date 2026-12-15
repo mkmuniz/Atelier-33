@@ -30,6 +30,7 @@
 #include "Support/Log.hpp"
 #include "UI/Panels.hpp"
 #include "Screenshot.hpp"
+#include "UI/Paint.hpp"
 #include "UI/Theme.hpp"
 
 namespace
@@ -202,6 +203,7 @@ int main(int argc, char** argv)
     // para julgar a aparência se for exatamente a mesma configuração.
     e33::ui::theme::apply_style();
     e33::ui::theme::load_fonts("assets");
+    e33::ui::paint::init();
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 150");
 

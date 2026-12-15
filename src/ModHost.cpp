@@ -4,6 +4,7 @@
 #include "Game/ReadParty.hpp"
 #include "Platform/Overlay.hpp"
 #include "Support/Log.hpp"
+#include "UI/Paint.hpp"
 #include "UI/Panels.hpp"
 #include "UI/Theme.hpp"
 
@@ -85,6 +86,7 @@ void ModHost::on_first_frame()
     {
         log::warn("fonte propria nao carregada; nomes acentuados podem sair errados");
     }
+    ui::paint::init();
 }
 
 void ModHost::on_render()

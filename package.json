@@ -1,6 +1,7 @@
 {
   "name": "e33-picto-optimizer-tools",
   "private": true,
+  "packageManager": "pnpm@10.30.3",
   "type": "module",
   "description": "Data extraction tooling for E33 Picto Optimizer (runs anywhere, incl. macOS)",
   "scripts": {

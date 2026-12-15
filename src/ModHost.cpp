@@ -109,8 +109,9 @@ void ModHost::on_render()
         m_overlay.open = !m_overlay.open;
     }
 
-    // Em modo compacto a janela não captura input: ela é só uma inscrição.
-    platform::set_wants_input(m_overlay.open && !m_app->settings().compact_mode);
+    // O ImGui só pede o mouse com o cursor sobre uma janela; fora dela o clique
+    // vai para o jogo, inclusive com o Mini aberto.
+    platform::set_wants_input(m_overlay.open);
 
     ui::draw_overlay(*m_app, m_overlay);
 }

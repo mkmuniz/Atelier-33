@@ -21,10 +21,13 @@
 //                                 ornamento discreto. Nada arredondado: as
 //                                 molduras da Belle Époque são esquadriadas.
 //
-// O que NÃO dá para reproduzir e por quê: a fonte do jogo é de terceiros e não
-// pode ser redistribuída, então vai EB Garamond (OFL) no lugar; e ornamento
-// floral de verdade exigiria textura, o que numa DLL injetada custa mais do que
-// entrega — o desenho aqui é todo vetorial, feito com o draw list.
+//   Pintura                       tela, pincelada seca, halo. O jogo é um
+//                                 quadro; ver UI/Paint.hpp para como as
+//                                 texturas são geradas em vez de embarcadas.
+//
+// O que NÃO dá para reproduzir e por quê: a fonte e a arte do jogo são de
+// terceiros e não podem ser redistribuídas num mod. Vai EB Garamond (OFL) no
+// lugar da fonte, e textura gerada proceduralmente no lugar da arte.
 namespace e33::ui::theme
 {
 namespace color
@@ -63,25 +66,60 @@ void push_display_font();   // títulos
 void push_small_font();     // notas, rodapé
 void pop_font();
 
+void push_hero_font();      // o número de dano; sempre empilha, feche com ImGui::PopFont()
+
+// ---- moldura ----
+
+// Fundo pintado da janela atual: gradiente quente, grão de tela, vinheta e a
+// moldura Art Déco (fio duplo, cantoneiras em degrau com losango). Chamar logo
+// após o Begin, antes do conteúdo.
+void backdrop();
+
+// Placa de título no lugar da barra do ImGui: caixa alta espaçada em ouro,
+// ladeada por fios, com o "fechar" à direita. A janela continua arrastável por
+// qualquer área vazia. `open` pode ser nullptr (sem botão de fechar).
+void title(std::string_view text, bool* open);
+
+// Abas em caixa alta espaçada; a ativa leva uma pincelada por trás. Quebram
+// de linha quando não cabem. Devolve o índice da aba ativa (o mesmo, ou a
+// que foi clicada).
+int tab_bar(const char* const* labels, int count, int active);
+
 // ---- elementos ----
 
-// Título de seção: caixa alta, espaçada, em ouro. Só ASCII (são rótulos nossos).
+// Título de seção: losango, caixa alta espaçada em ouro e um fio que some para
+// a direita. Só ASCII (são rótulos nossos).
 void heading(std::string_view text);
 
-// Fio ornamental: duas linhas finas com um losango ao centro. `fraction` é a
-// largura em relação ao espaço disponível.
+// Fio ornamental: duas linhas que somem nas pontas, com um losango ao centro.
+// `fraction` é a largura em relação ao espaço disponível.
 void rule(float fraction = 1.0f);
 
-// Cantoneiras douradas nos quatro cantos da janela atual. Chamar logo após o
-// Begin, antes do conteúdo.
-void window_ornaments();
+// O número que importa: grande, em ouro com gradiente metálico, sobre uma
+// pincelada e um halo — como o dano aparece no jogo.
+void hero(double value, const char* fmt);
+
+// Linha de carta de restaurante: rótulo à esquerda, pontilhado, valor à
+// direita. É como o breakdown se lê sem virar planilha.
+void ledger(std::string_view label, std::string_view value, bool emphasis = false);
+
+// Medalhão em losango, a forma dos pictos no jogo. `glyph` = '\0' desenha o
+// engaste vazio (slot livre).
+void medallion(char glyph);
+
+// Pontos gastos de um orçamento: trilho fino, preenchimento em ouro e losango
+// na ponta; vermelho quando estoura.
+void gauge(int spent, int budget);
+
+// Losango pequeno no lugar do marcador de lista. Seguir com SameLine + texto.
+void bullet(const ImVec4& tint);
 
 // Texto nos tons do tema.
 void text_dim(std::string_view text);
 void text_gold(std::string_view text);
 void text_value(double value, const char* fmt);
 
-// Botão esquadriado, contorno em ouro, preenchimento só no hover.
+// Botão de cantos chanfrados, contorno em ouro; a pincelada entra no hover.
 bool button(const char* label, const ImVec2& size = ImVec2{0.0f, 0.0f});
 
 // Linha selecionável com barra dourada à esquerda quando ativa, em vez do

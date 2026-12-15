@@ -256,3 +256,23 @@ TEST_CASE("controller usa os dados da API quando chegam, sem travar a abertura")
     CHECK(app.load_report().ok());
     CHECK(app.selected_skill() == "s1");
 }
+
+TEST_CASE("settings: modo de exibicao, opacidade e compat com compact_mode")
+{
+    Settings s;
+    CHECK(s.display_mode == DisplayMode::Expanded);
+
+    REQUIRE(s.apply_json(R"({"compact_mode": true})"));
+    CHECK(s.display_mode == DisplayMode::Mini); // settings.json antigo
+
+    REQUIRE(s.apply_json(R"({"display_mode": "summary", "opacity": 0.01})"));
+    CHECK(s.display_mode == DisplayMode::Summary);
+    CHECK(s.opacity == doctest::Approx(Settings::kMinOpacity)); // limitada
+
+    REQUIRE(s.apply_json(R"({"display_mode": "lixo"})"));
+    CHECK(s.display_mode == DisplayMode::Summary); // desconhecido não muda
+
+    Settings round;
+    REQUIRE(round.apply_json(s.to_json_string()));
+    CHECK(round.display_mode == DisplayMode::Summary);
+}

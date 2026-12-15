@@ -7,6 +7,18 @@
 
 namespace e33
 {
+// Quanto do overlay fica na tela. Cada modo é uma janela própria, com posição
+// e tamanho lembrados, para o usuário ter o mini no canto e o completo no meio.
+enum class DisplayMode
+{
+    Expanded,  // abas completas
+    Summary,   // dano, troca de skill/alvo e a sugestão da última busca
+    Mini       // só o número
+};
+
+[[nodiscard]] std::string_view display_mode_name(DisplayMode mode);
+[[nodiscard]] DisplayMode next_smaller(DisplayMode mode);
+
 // Preferências do mod. A mesma classe existe no Boss Music Swapper: as duas
 // devem convergir para o e33-modkit quando ele existir.
 struct Settings
@@ -15,7 +27,8 @@ struct Settings
     float font_scale{1.0f};       // essencial em 4K
     bool verbose_log{false};
     bool start_open{false};
-    bool compact_mode{false};     // só o número de dano, overlay sempre aberto
+    DisplayMode display_mode{DisplayMode::Expanded};
+    float opacity{0.92f};         // fundo das janelas: baixo = enxerga o jogo por trás
     bool include_unowned{false};  // considerar pictos ainda não obtidos
     std::string data_version{"1.5.0"};
     // Base da API das tabelas do jogo (docs/API.md). Vazio = só os dados que
@@ -25,6 +38,7 @@ struct Settings
 
     static constexpr float kMinFontScale = 0.5f;
     static constexpr float kMaxFontScale = 3.0f;
+    static constexpr float kMinOpacity = 0.25f;
 
     void load(std::filesystem::path path);
     [[nodiscard]] bool save() const;

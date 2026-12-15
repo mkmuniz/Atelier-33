@@ -2,6 +2,7 @@
 
 #include <imgui.h>
 
+#include "UI/Layout.hpp"
 #include "UI/Theme.hpp"
 
 namespace e33::ui
@@ -15,8 +16,17 @@ void draw_optimize_panel(AppController& app, OverlayState& state)
         // Progresso e botao de cancelar nao sao enfeite: a busca roda em outra
         // thread justamente para a UI continuar respondendo, e sem esses dois a
         // separacao nao serve de nada para quem esta olhando.
-        ImGui::ProgressBar(static_cast<float>(job.progress()), ImVec2{-120.0f, 0.0f});
-        ImGui::SameLine();
+        const float cancel_width = ImGui::CalcTextSize("Cancelar").x
+                                   + ImGui::GetStyle().FramePadding.x * 2.0f;
+        const bool inline_cancel = !layout::narrow();
+        ImGui::ProgressBar(static_cast<float>(job.progress()),
+                           ImVec2{inline_cancel ? -(cancel_width + ImGui::GetStyle().ItemSpacing.x)
+                                                : -FLT_MIN,
+                                  0.0f});
+        if (inline_cancel)
+        {
+            ImGui::SameLine();
+        }
         if (theme::button("Cancelar"))
         {
             app.cancel_optimization();
@@ -29,7 +39,8 @@ void draw_optimize_panel(AppController& app, OverlayState& state)
         {
             app.start_optimization();
         }
-        ImGui::SameLine();
+        layout::same_line_if_fits(ImGui::CalcTextSize("Incluir pictos nao obtidos").x
+                                  + ImGui::GetFrameHeight() * 2.0f);
         bool include = app.include_unowned();
         if (theme::checkbox("Incluir pictos nao obtidos", &include))
         {
@@ -80,13 +91,17 @@ void draw_optimize_panel(AppController& app, OverlayState& state)
     const auto current_damage = current ? current->expected() : 0.0;
 
     if (ImGui::BeginTable("##results", 4,
-                          ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg
+                          ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg
                               | ImGuiTableFlags_SizingStretchProp))
     {
-        ImGui::TableSetupColumn("#");
-        ImGui::TableSetupColumn("Dano");
-        ImGui::TableSetupColumn("vs atual");
-        ImGui::TableSetupColumn("Itens");
+        // Números ocupam o mínimo; "Itens" fica com o que sobra e quebra linha.
+        ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_WidthFixed,
+                                ImGui::GetFontSize() * 2.2f);
+        ImGui::TableSetupColumn("Dano", ImGuiTableColumnFlags_WidthFixed,
+                                ImGui::GetFontSize() * 4.0f);
+        ImGui::TableSetupColumn("vs atual", ImGuiTableColumnFlags_WidthFixed,
+                                ImGui::GetFontSize() * 4.5f);
+        ImGui::TableSetupColumn("Itens", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableHeadersRow();
 
         for (int i = 0; i < static_cast<int>(result->top.size()); ++i)
@@ -129,7 +144,7 @@ void draw_optimize_panel(AppController& app, OverlayState& state)
                     items += lumina->name + " ";
                 }
             }
-            ImGui::TextUnformatted(items.c_str());
+            ImGui::TextWrapped("%s", items.c_str());
             ImGui::PopID();
         }
         ImGui::EndTable();

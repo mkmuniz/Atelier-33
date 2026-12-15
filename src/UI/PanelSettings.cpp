@@ -4,6 +4,7 @@
 
 #include <imgui.h>
 
+#include "UI/Layout.hpp"
 #include "UI/Theme.hpp"
 
 namespace e33::ui
@@ -14,7 +15,7 @@ void draw_settings_panel(AppController& app, OverlayState& state)
 
     char hotkey[32]{};
     std::snprintf(hotkey, sizeof(hotkey), "%s", settings.hotkey.c_str());
-    ImGui::SetNextItemWidth(120.0f);
+    layout::field_width(ImGui::GetFontSize() * 7.0f);
     if (ImGui::InputText("Hotkey", hotkey, sizeof(hotkey)))
     {
         if (virtual_key_from_name(hotkey))
@@ -23,19 +24,46 @@ void draw_settings_panel(AppController& app, OverlayState& state)
             static_cast<void>(settings.save());
         }
     }
-    ImGui::SameLine();
-    ImGui::TextDisabled("(evite J: e do Gramophone Everywhere)");
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("Evite J: e do Gramophone Everywhere.");
+    ImGui::PopTextWrapPos();
 
-    ImGui::SetNextItemWidth(220.0f);
+    layout::field_width(ImGui::GetFontSize() * 13.0f);
     if (ImGui::SliderFloat("Escala da fonte", &settings.font_scale, Settings::kMinFontScale,
                            Settings::kMaxFontScale, "%.2fx"))
     {
         static_cast<void>(settings.save());
     }
 
-    if (theme::checkbox("Modo compacto (so o numero)", &settings.compact_mode))
+    layout::field_width(ImGui::GetFontSize() * 13.0f);
+    if (ImGui::SliderFloat("Opacidade do fundo", &settings.opacity, Settings::kMinOpacity, 1.0f,
+                           "%.2f"))
     {
         static_cast<void>(settings.save());
+    }
+
+    // Os três modos também estão no clique direito e nos botões do topo; aqui
+    // é o lugar de achar quando se perdeu o caminho de volta.
+    const auto mode_label = [](DisplayMode mode) {
+        switch (mode)
+        {
+        case DisplayMode::Expanded: return "Completo";
+        case DisplayMode::Summary: return "Resumo";
+        case DisplayMode::Mini: return "Mini (so o numero)";
+        }
+        return "";
+    };
+    if (layout::begin_combo("Tamanho do overlay", mode_label(settings.display_mode)))
+    {
+        for (const auto mode : {DisplayMode::Expanded, DisplayMode::Summary, DisplayMode::Mini})
+        {
+            if (ImGui::Selectable(mode_label(mode), mode == settings.display_mode))
+            {
+                settings.display_mode = mode;
+                static_cast<void>(settings.save());
+            }
+        }
+        ImGui::EndCombo();
     }
     if (theme::checkbox("Abrir o overlay ao iniciar", &settings.start_open))
     {

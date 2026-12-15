@@ -53,7 +53,7 @@ No UE4SS needed — this mod loads itself. Grab `Atelier33.zip` from
        └── config.json
    ```
 
-3. Start the game and press **F8**. The damage coefficients are not calibrated yet — see above.
+3. Start the game and press **F8**. Right-click the window (or use the buttons at its top) to switch between the full overlay, a small summary and a number-only mini view; resize it or scale the text any time. The damage coefficients are not calibrated yet — see above.
 
 `version.dll` is a proxy: Windows loads it instead of the system copy, and every call
 is passed straight through. The two mods in this pair use different proxy names
@@ -133,15 +133,22 @@ See [docs/DEV-MACOS.md](docs/DEV-MACOS.md) for what runs where.
 ## Interface
 
 The palette comes from the game's own material library — obsidian, black
-marble, gold — with gold used only as rule, border and highlight, mitred
-corners, letterspaced capitals and diamond fleurons. Text is EB Garamond, a
-French old-style shipped under the OFL: the game's own face is third-party and
-cannot be redistributed in a mod.
+marble, gold — with gold used only as rule, border and highlight, stepped Art
+Déco corners, letterspaced capitals and diamond fleurons. Pictos are drawn as
+diamond medallions, the damage number as metallic gold over a dry brush stroke,
+and the window sits on a canvas grain with a vignette.
+
+None of the game's art is shipped: the mod cannot redistribute it. The canvas,
+brush stroke and glow are **generated procedurally at load** and written into
+Dear ImGui's own font atlas (`src/UI/Paint.cpp`), so they cost no asset file and
+no per-backend texture code. Text is EB Garamond, a French old-style under the
+OFL, for the same reason.
 
 The screenshot above is generated, not hand-taken:
 
 ```sh
-xmake run harness --shot shot.bmp --frames 40 --demo
+xmake run harness --shot shot.bmp --frames 40 --demo --size 900x780
+# other views: --mode summary|mini, --tab 1..3
 ```
 
 ## License

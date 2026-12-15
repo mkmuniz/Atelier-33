@@ -148,7 +148,7 @@ void draw_game_stub(e33::AppController& app, e33::MockPartySource& source,
 }
 } // namespace
 
-// --shot <arquivo.bmp> [--frames N] [--demo]
+// --shot <arquivo.bmp> [--frames N] [--demo] [--mode expanded|summary|mini] [--size WxH] [--tab 0..3]
 // Renderiza N quadros, grava o framebuffer e sai. Serve para gerar a imagem do
 // README sem depender do foco de janela.
 int main(int argc, char** argv)
@@ -156,6 +156,10 @@ int main(int argc, char** argv)
     std::string shot_path;
     int shot_frame = 30;
     bool demo = false;
+    std::string mode_name;
+    int shot_tab = 0; // 0 Build, 1 Otimizar, 2 Comparar, 3 Ajustes
+    int shot_w = 900;
+    int shot_h = 760;
     for (int i = 1; i < argc; ++i)
     {
         const std::string arg = argv[i];
@@ -166,6 +170,18 @@ int main(int argc, char** argv)
         else if (arg == "--frames" && i + 1 < argc)
         {
             shot_frame = std::atoi(argv[++i]);
+        }
+        else if (arg == "--mode" && i + 1 < argc)
+        {
+            mode_name = argv[++i];
+        }
+        else if (arg == "--tab" && i + 1 < argc)
+        {
+            shot_tab = std::atoi(argv[++i]);
+        }
+        else if (arg == "--size" && i + 1 < argc)
+        {
+            std::sscanf(argv[++i], "%dx%d", &shot_w, &shot_h);
         }
         else if (arg == "--demo")
         {
@@ -186,7 +202,7 @@ int main(int argc, char** argv)
 
     // Em modo captura a janela encosta no overlay: a imagem do README tem de
     // mostrar o mod, não a moldura do harness em volta dele.
-    GLFWwindow* window = glfwCreateWindow(shot_mode ? 900 : 1440, shot_mode ? 760 : 900,
+    GLFWwindow* window = glfwCreateWindow(shot_mode ? shot_w : 1440, shot_mode ? shot_h : 900,
                                           "Picto Optimizer — harness", nullptr, nullptr);
     if (window == nullptr)
     {
@@ -199,6 +215,11 @@ int main(int argc, char** argv)
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
+    if (shot_mode)
+    {
+        // Captura reproduzível: não herda posição e tamanho da última sessão.
+        ImGui::GetIO().IniFilename = nullptr;
+    }
     // Mesmo estilo e mesma fonte que o mod usa em jogo. O harness só serve
     // para julgar a aparência se for exatamente a mesma configuração.
     e33::ui::theme::apply_style();
@@ -221,6 +242,18 @@ int main(int argc, char** argv)
 
     e33::ui::OverlayState overlay;
     overlay.open = true;
+    overlay.active_tab = static_cast<e33::ui::Tab>(std::clamp(shot_tab, 0, 3));
+    if (!mode_name.empty())
+    {
+        for (const auto mode : {e33::DisplayMode::Expanded, e33::DisplayMode::Summary,
+                                e33::DisplayMode::Mini})
+        {
+            if (e33::display_mode_name(mode) == mode_name)
+            {
+                app.settings().display_mode = mode;
+            }
+        }
+    }
 
     if (demo)
     {
@@ -230,6 +263,12 @@ int main(int argc, char** argv)
         app.select_skill("sk_brasier");
         app.select_enemy("en_sirene");
         app.set_target_broken(true);
+    }
+    if (shot_tab == 1 || shot_tab == 2)
+    {
+        // Para a captura mostrar resultado, não a aba vazia.
+        app.tick(0.0);
+        app.start_optimization();
     }
 
     int frame = 0;

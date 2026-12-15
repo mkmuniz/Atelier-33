@@ -105,6 +105,22 @@ bool Settings::save() const
     return write_text_file_atomic(m_path, to_json_string());
 }
 
+std::string_view display_mode_name(DisplayMode mode)
+{
+    switch (mode)
+    {
+    case DisplayMode::Expanded: return "expanded";
+    case DisplayMode::Summary: return "summary";
+    case DisplayMode::Mini: return "mini";
+    }
+    return "expanded";
+}
+
+DisplayMode next_smaller(DisplayMode mode)
+{
+    return mode == DisplayMode::Expanded ? DisplayMode::Summary : DisplayMode::Mini;
+}
+
 std::string Settings::to_json_string() const
 {
     Json root = Json::object();
@@ -112,7 +128,8 @@ std::string Settings::to_json_string() const
     root["font_scale"] = font_scale;
     root["verbose_log"] = verbose_log;
     root["start_open"] = start_open;
-    root["compact_mode"] = compact_mode;
+    root["display_mode"] = display_mode_name(display_mode);
+    root["opacity"] = opacity;
     root["include_unowned"] = include_unowned;
     root["data_version"] = data_version;
     root["api_url"] = api_url;
@@ -154,9 +171,26 @@ bool Settings::apply_json(std::string_view text)
     {
         start_open = it->get<bool>();
     }
+    // Antes existia só "compact_mode" (o que hoje é o Mini). Um settings.json
+    // antigo continua significando a mesma coisa.
     if (const auto it = parsed->find("compact_mode"); it != parsed->end() && it->is_boolean())
     {
-        compact_mode = it->get<bool>();
+        display_mode = it->get<bool>() ? DisplayMode::Mini : DisplayMode::Expanded;
+    }
+    if (const auto it = parsed->find("display_mode"); it != parsed->end() && it->is_string())
+    {
+        const auto name = it->get<std::string>();
+        for (const auto mode : {DisplayMode::Expanded, DisplayMode::Summary, DisplayMode::Mini})
+        {
+            if (display_mode_name(mode) == name)
+            {
+                display_mode = mode;
+            }
+        }
+    }
+    if (const auto it = parsed->find("opacity"); it != parsed->end() && it->is_number())
+    {
+        opacity = it->get<float>();
     }
     if (const auto it = parsed->find("include_unowned"); it != parsed->end() && it->is_boolean())
     {
@@ -188,5 +222,6 @@ std::optional<int> Settings::hotkey_virtual_key() const
 void Settings::clamp_values()
 {
     font_scale = std::clamp(font_scale, kMinFontScale, kMaxFontScale);
+    opacity = std::clamp(opacity, kMinOpacity, 1.0f);
 }
 } // namespace e33

@@ -1,7 +1,9 @@
 #include "Core/AppController.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <format>
+#include <thread>
 #include <utility>
 
 #include "Support/Log.hpp"
@@ -34,7 +36,15 @@ void AppController::initialize(const std::filesystem::path& mod_dir)
     m_settings.load(mod_dir / "settings.json");
     log::set_verbose(m_settings.verbose_log);
 
-    const auto version_dir = mod_dir / "data" / m_settings.data_version;
+    load_tables();
+    start_sync();
+}
+
+AppController::~AppController() = default;
+
+void AppController::load_tables()
+{
+    const auto version_dir = resolve_data_dir(m_mod_dir, m_settings.data_version);
     m_load_report = m_data.load(version_dir);
     m_coefficients.load(version_dir / "formula.json");
 
@@ -54,18 +64,68 @@ void AppController::initialize(const std::filesystem::path& mod_dir)
         log::info("{}", m_status);
     }
 
-    if (!m_data.skills().empty())
+    // Ids podem ter mudado de uma revisão para outra.
+    if (m_data.find_skill(m_selected_skill) == nullptr && !m_data.skills().empty())
     {
         m_selected_skill = m_data.skills().front().id;
     }
-    if (!m_data.enemies().empty())
+    if (m_data.find_enemy(m_selected_enemy) == nullptr && !m_data.enemies().empty())
     {
         m_selected_enemy = m_data.enemies().front().id;
     }
 }
 
+void AppController::start_sync()
+{
+    if (!m_transport || !m_settings.auto_update || m_settings.api_url.empty())
+    {
+        return;
+    }
+    // Thread destacada, e não std::async: o future do std::async espera a
+    // thread no destrutor, e no DLL_PROCESS_DETACH de um fechamento normal o
+    // Windows já matou essa thread — a espera travaria o jogo ao sair. Ela só
+    // toca cópias (por valor: a UI edita m_settings) e o próprio promise.
+    std::promise<SyncReport> promise;
+    m_sync = promise.get_future();
+    std::thread{[promise = std::move(promise), transport = m_transport,
+                 url = m_settings.api_url, version = m_settings.data_version,
+                 cache = m_mod_dir / "cache"]() mutable {
+        promise.set_value(sync_game_data(*transport, url, version, cache));
+    }}.detach();
+}
+
+void AppController::finish_sync_if_ready()
+{
+    if (m_sync.valid()
+        && m_sync.wait_for(std::chrono::seconds{0}) == std::future_status::ready)
+    {
+        const auto report = m_sync.get();
+        if (report.outcome == SyncReport::Outcome::Updated)
+        {
+            m_reload_pending = true;
+        }
+        else if (report.outcome == SyncReport::Outcome::Failed)
+        {
+            // Não é fatal: o mod segue com o cache ou com os dados locais.
+            log::warn("atualizacao de dados: {}", report.message);
+            m_status = "sem atualizar dados: " + report.message;
+        }
+    }
+
+    // O resultado da busca aponta para as tabelas antigas, e uma busca em
+    // andamento tem cópias delas: só troca quando nada disso está em uso.
+    if (m_reload_pending && !m_job.running())
+    {
+        m_reload_pending = false;
+        m_last_result.reset();
+        load_tables();
+    }
+}
+
 void AppController::tick(double now_seconds)
 {
+    finish_sync_if_ready();
+
     // O overlay tem de refletir a troca de um picto no menu do jogo sem o
     // usuário pedir, mas ler a memória a cada frame é caro à toa.
     if (m_last_poll < 0.0 || now_seconds - m_last_poll >= kPartyPollSeconds)

@@ -4,6 +4,7 @@
 #include <array>
 #include <cctype>
 
+#include "Data/DataSync.hpp"
 #include "Support/Json.hpp"
 #include "Support/Log.hpp"
 
@@ -114,6 +115,8 @@ std::string Settings::to_json_string() const
     root["compact_mode"] = compact_mode;
     root["include_unowned"] = include_unowned;
     root["data_version"] = data_version;
+    root["api_url"] = api_url;
+    root["auto_update"] = auto_update;
     return root.dump(2) + "\n";
 }
 
@@ -160,9 +163,17 @@ bool Settings::apply_json(std::string_view text)
         include_unowned = it->get<bool>();
     }
     if (const auto it = parsed->find("data_version");
-        it != parsed->end() && it->is_string() && !it->get<std::string>().empty())
+        it != parsed->end() && it->is_string() && is_valid_data_version(it->get<std::string>()))
     {
         data_version = it->get<std::string>();
+    }
+    if (const auto it = parsed->find("api_url"); it != parsed->end() && it->is_string())
+    {
+        api_url = it->get<std::string>();
+    }
+    if (const auto it = parsed->find("auto_update"); it != parsed->end() && it->is_boolean())
+    {
+        auto_update = it->get<bool>();
     }
 
     clamp_values();

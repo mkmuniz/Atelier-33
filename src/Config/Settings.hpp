@@ -18,6 +18,10 @@ struct Settings
     bool compact_mode{false};     // só o número de dano, overlay sempre aberto
     bool include_unowned{false};  // considerar pictos ainda não obtidos
     std::string data_version{"1.5.0"};
+    // Base da API das tabelas do jogo (docs/API.md). Vazio = só os dados que
+    // acompanham o mod; o padrão é definido quando a API for publicada.
+    std::string api_url{};
+    bool auto_update{true};       // baixar as tabelas ao abrir o jogo
 
     static constexpr float kMinFontScale = 0.5f;
     static constexpr float kMaxFontScale = 3.0f;

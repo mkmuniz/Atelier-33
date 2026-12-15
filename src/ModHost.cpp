@@ -1,5 +1,6 @@
 #include "ModHost.hpp"
 
+#include "Data/HttpTransport.hpp"
 #include "Game/ReadParty.hpp"
 #include "Platform/Overlay.hpp"
 #include "Support/Log.hpp"
@@ -40,6 +41,7 @@ void ModHost::start(HMODULE module)
     log::info("carregando de {}", m_mod_dir.string());
 
     m_app = std::make_unique<AppController>(std::make_unique<UnrealPartySource>());
+    m_app->set_transport(std::make_shared<SystemHttpTransport>());
     m_app->initialize(m_mod_dir);
     m_overlay.open = m_app->settings().start_open;
 

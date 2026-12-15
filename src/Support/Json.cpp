@@ -27,7 +27,8 @@ namespace
 {
 std::filesystem::path temp_sibling_of(const std::filesystem::path& path)
 {
-    static std::mt19937 rng{std::random_device{}()};
+    // Por thread: o download das tabelas e a UI gravam arquivos ao mesmo tempo.
+    thread_local std::mt19937 rng{std::random_device{}()};
     const auto suffix = std::uniform_int_distribution<unsigned>{0, 0xFFFFFFu}(rng);
     auto temp = path;
     temp += ".tmp-" + std::to_string(suffix);

@@ -1,9 +1,11 @@
 #include <doctest/doctest.h>
 
+#include <chrono>
 #include <map>
 #include <memory>
+#include <thread>
 
-#include "Data/GameData.hpp"
+#include "Core/AppController.hpp"
 #include "Data/DataSync.hpp"
 #include "Data/Sha256.hpp"
 #include "Support/Json.hpp"
@@ -193,6 +195,29 @@ TEST_CASE("manifesto com campo de tipo errado falha sem lancar")
     }
 }
 
+TEST_CASE("data_version que sai da pasta de cache e recusada")
+{
+    test::TempDir dir;
+    std::filesystem::create_directories(dir.file("data/1.5.0"));
+    REQUIRE(write_text_file_atomic(dir.file("data/1.5.0/pictos.json"), kTables.at("pictos.json")));
+    FakeTransport http;
+    publish(http, 1);
+    for (const auto* version : {"../data/1.5.0", "..", "", ".hidden", "1.5/0", "a\\b"})
+    {
+        CHECK_FALSE(is_valid_data_version(version));
+        CHECK(sync_game_data(http, kBase, version, dir.file("cache")).outcome
+              == SyncReport::Outcome::Failed);
+    }
+    CHECK(http.requests == 0);
+    CHECK(read_text_file(dir.file("data/1.5.0/pictos.json")).has_value());
+    CHECK(is_valid_data_version("1.5.0"));
+    CHECK(is_valid_data_version("1.5.0-beta_2"));
+
+    Settings settings;
+    REQUIRE(settings.apply_json(R"({"data_version": "../data/1.5.0"})"));
+    CHECK(settings.data_version == "1.5.0");
+}
+
 TEST_CASE("sem rede, 404 e url insegura falham sem tocar no cache")
 {
     test::TempDir dir;
@@ -206,4 +231,28 @@ TEST_CASE("sem rede, 404 e url insegura falham sem tocar no cache")
 
     CHECK(sync_game_data(http, "http://evil.example/v1", "1.5.0", dir.file("cache")).outcome
           == SyncReport::Outcome::Failed);
+}
+
+TEST_CASE("controller usa os dados da API quando chegam, sem travar a abertura")
+{
+    test::TempDir dir;
+    REQUIRE(write_text_file_atomic(dir.file("settings.json"),
+                                   std::string{R"({"api_url": ")"} + kBase + R"("})"));
+    auto http = std::make_shared<FakeTransport>();
+    publish(*http, 1);
+
+    AppController app{std::make_unique<MockPartySource>(PartySnapshot{})};
+    app.set_transport(http);
+    app.initialize(dir.path());
+    // Sem dados locais: o mod abre incompleto e a API completa depois.
+    CHECK_FALSE(app.load_report().ok());
+
+    for (int i = 0; i < 400 && app.data().pictos().empty(); ++i)
+    {
+        app.tick(static_cast<double>(i));
+        std::this_thread::sleep_for(std::chrono::milliseconds{5});
+    }
+    CHECK(app.data().pictos().size() == 1);
+    CHECK(app.load_report().ok());
+    CHECK(app.selected_skill() == "s1");
 }

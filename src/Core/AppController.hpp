@@ -1,12 +1,14 @@
 #pragma once
 
 #include <filesystem>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "Config/Settings.hpp"
+#include "Data/DataSync.hpp"
 #include "Data/GameData.hpp"
 #include "Game/PartyState.hpp"
 #include "Optimizer/Job.hpp"
@@ -35,6 +37,17 @@ class AppController
 {
 public:
     explicit AppController(std::unique_ptr<IPartySource> party);
+    ~AppController();
+    AppController(const AppController&) = delete;
+    AppController& operator=(const AppController&) = delete;
+
+    // Transporte usado para baixar as tabelas. Sem um, o mod usa só os dados
+    // locais. Chamar antes de initialize().
+    void set_transport(std::shared_ptr<IHttpTransport> transport)
+    {
+        m_transport = std::move(transport);
+    }
+    [[nodiscard]] bool syncing() const { return m_sync.valid(); }
 
     void initialize(const std::filesystem::path& mod_dir);
     void tick(double now_seconds);
@@ -75,6 +88,9 @@ public:
     static constexpr double kPartyPollSeconds = 0.25;
 
 private:
+    void load_tables();
+    void start_sync();
+    void finish_sync_if_ready();
     [[nodiscard]] std::vector<const Picto*> equipped_pictos() const;
     [[nodiscard]] std::vector<const Lumina*> active_luminas() const;
 
@@ -94,5 +110,9 @@ private:
     std::filesystem::path m_mod_dir{};
     double m_last_poll{-1.0};
     std::string m_status{};
+
+    std::shared_ptr<IHttpTransport> m_transport{};
+    std::future<SyncReport> m_sync{};
+    bool m_reload_pending{false};
 };
 } // namespace e33

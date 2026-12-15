@@ -98,6 +98,8 @@ deliberately separate from `data/` — those ids are invented.
 
 ## Data extraction
 
+The tables the mod uses are downloaded from a public API at startup, cached, and verified by SHA-256; the contract and how to publish are in [docs/API.md](docs/API.md).
+
 ```sh
 pnpm install
 pnpm extract --dump /path/to/FModel/Output/Exports --version 1.5.0

@@ -6,6 +6,8 @@
   "description": "Data extraction tooling for E33 Picto Optimizer (runs anywhere, incl. macOS)",
   "scripts": {
     "extract": "tsx tools/extract.ts",
+    "manifest": "tsx tools/publish.ts",
+    "dev-api": "tsx tools/dev-api.ts",
     "test": "node --import tsx --test tools/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
